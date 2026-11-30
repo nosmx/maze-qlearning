@@ -1,0 +1,6 @@
+maze
+*.o
+*.dSYM/
+.DS_Store
+output/*
+!output/.gitkeep
