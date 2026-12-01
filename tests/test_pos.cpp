@@ -22,6 +22,8 @@ int main() {
     cout << (a != f) << endl;
     cout << (a == f) << endl;
     cout << (a != f) << endl;
+    cout << (a == d) << endl;
+    cout << (a != d) << endl;
 
     return 0;
 }

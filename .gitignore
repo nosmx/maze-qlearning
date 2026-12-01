@@ -4,3 +4,4 @@ maze
 .DS_Store
 output/*
 !output/.gitkeep
+*_test
