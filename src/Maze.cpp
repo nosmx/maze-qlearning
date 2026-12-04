@@ -1,6 +1,7 @@
 #include "Maze.h"
 #include "Exceptions.h"
 #include <fstream>
+#include <utility>
 using namespace std;
 
 Maze::Maze(const string& filename) {
