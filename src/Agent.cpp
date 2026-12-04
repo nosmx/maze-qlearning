@@ -11,8 +11,14 @@ const double ALPHA = 0.1;           // learning rate
 const double GAMMA = 1.0;           // no discounting: minimize the total cost
 const double EPSILON_START = 1.0;   // first episode: always explore
 const double EPSILON_END = 0.05;    // last episode: explore 5% of the time
+const size_t REPLAY_CAPACITY = 1000;   // how many recent transitions the replay buffer keeps
 
-Agent::Agent(const Maze& maze, unsigned seed) : maze_(maze), rng_(seed) {
+Agent::Agent(const Maze& maze, unsigned seed, int replaySamples)
+    : maze_(maze), rng_(seed), replay_(REPLAY_CAPACITY), replaySamples_(replaySamples) {
+    if (replaySamples < 0) {
+        throw invalid_argument("replaySamples must be 0 or more");
+    }
+
     // step cap: 4 x the number of cells the agent can stand on
     int openCells = 0;
     for (int r = 0; r < maze_.rows(); ++r) {
@@ -54,14 +60,17 @@ EpisodeStats Agent::runEpisode(double epsilon) {
         Action a = chooseAction(s, epsilon);
         StepResult r = maze_.step(s, a);
 
-        // the exit is terminal: there is nothing left to gain, so don't add max Q there
-        double target = r.reward;
-        if (!r.done) {
-            target += GAMMA * maxQ(r.next);
-        }
+        // learn from the real move, then remember it
+        Transition t{s, a, r.reward, r.next, r.done};
+        update(t);
+        replay_.push(t);
 
-        double& q = q_[s][static_cast<int>(a)];
-        q += ALPHA * (target - q);
+        // experience replay: learn again from some randomly chosen remembered moves.
+        // The maze is deterministic, so an old transition is still a true fact about it.
+        uniform_int_distribution<size_t> pick(0, replay_.size() - 1);
+        for (int i = 0; i < replaySamples_; ++i) {
+            update(replay_.at(pick(rng_)));
+        }
 
         stats.totalReward += r.reward;
         ++stats.steps;
@@ -72,6 +81,19 @@ EpisodeStats Agent::runEpisode(double epsilon) {
         }
     }
     return stats;
+}
+
+// the Q-learning rule: Q(s,a) <- Q(s,a) + alpha * (target - Q(s,a)),
+// used for real moves and replayed ones alike
+void Agent::update(const Transition& t) {
+    // the exit is terminal: there is nothing left to gain, so don't add max Q there
+    double target = t.reward;
+    if (!t.done) {
+        target += GAMMA * maxQ(t.next);
+    }
+
+    double& q = q_[t.state][static_cast<int>(t.action)];
+    q += ALPHA * (target - q);
 }
 
 Action Agent::chooseAction(Pos s, double epsilon) {
@@ -99,6 +121,10 @@ Action Agent::bestAction(Pos s) const {
         }
     }
     return static_cast<Action>(best);
+}
+
+bool Agent::visited(Pos s) const {
+    return q_.find(s) != nullptr;
 }
 
 double Agent::maxQ(Pos s) const {

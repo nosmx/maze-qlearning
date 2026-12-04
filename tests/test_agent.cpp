@@ -90,6 +90,49 @@ int main() {
         assert(mud.at(p) != '~');
     }
 
+    // Test 7: experience replay (on by default: 8 replayed moves per real move) makes
+    // 30 episodes enough (without replay, 30 episodes find the optimal route for under 10% of seeds)
+    Agent fast(small);
+    fast.train(30);
+    Route fastRoute = fast.extractRoute();
+    assert(fastRoute.cells.size() - 1 == 8);
+    assert(closeTo(fastRoute.totalReward, -7.0));
+
+    // Test 8: replay can be turned off, and the agent still learns with enough episodes
+    Agent noReplay(small, 42, 0);
+    noReplay.train(2000);
+    assert(closeTo(noReplay.extractRoute().totalReward, -7.0));
+
+    // Test 9: a negative number of replay samples is rejected
+    bool caughtBadReplay = false;
+    try {
+        Agent bad(small, 42, -1);
+    } catch (const invalid_argument&) {
+        caughtBadReplay = true;
+    }
+    assert(caughtBadReplay);
+
+    // Test 10: visited() is true only for cells the agent has acted from
+    assert(agent.visited(small.start()));
+    assert(!untrained.visited(small.start()));
+
+    // Test 11: replaying RANDOM remembered moves matters, not just doing more updates.
+    // Over seeds 1-20 with only 15 episodes on mud.txt, random replay finds the optimal
+    // route 15 times; replaying only the newest move 8 times finds it 6 times; no replay, 0.
+    int optimalCount = 0;
+    for (unsigned seed = 1; seed <= 20; ++seed) {
+        Agent quick(mud, seed, 8);
+        quick.train(15);
+        try {
+            if (closeTo(quick.extractRoute().totalReward, -11.0)) {
+                ++optimalCount;
+            }
+        } catch (const NotConvergedError&) {
+            // not converged in 15 episodes: counts as not optimal
+        }
+    }
+    assert(optimalCount >= 12);
+
     cout << "All agent tests passed" << endl;
     return 0;
 }

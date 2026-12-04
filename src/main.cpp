@@ -1,8 +1,10 @@
-// main.cpp: loads a maze, trains a Q-learning agent on it, prints the learned route,
-// the policy map and a summary, and writes the learning curve to a CSV file.
+// main.cpp: loads (or generates) a maze, trains a Q-learning agent on it, prints the
+// learned route, the policy map and a summary, and writes the learning curve to a CSV file.
 // Usage: ./maze <maze-file> [episodes]
+//        ./maze --generate <rows> <cols> [episodes] [seed]
 #include <fstream>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -10,19 +12,27 @@
 #include "Agent.h"
 #include "Exceptions.h"
 #include "Maze.h"
+#include "MazeGenerator.h"
 
 using namespace std;
 
 const int DEFAULT_EPISODES = 2000;
 const string CURVE_PATH = "output/learning_curve.csv";
+const string GENERATED_PATH = "output/generated_maze.txt";
 
-// reads the number of episodes from text such as "2000".
-// throws invalid_argument unless the whole text is a whole number of at least 1.
-int parseEpisodes(const string& text) {
+void printUsage(const string& program) {
+    cerr << "usage: " << program << " <maze-file> [episodes]" << endl;
+    cerr << "       " << program << " --generate <rows> <cols> [episodes] [seed]" << endl;
+}
+
+// reads a whole number of at least 1 from text such as "2000".
+// name says what the number is, for the error message.
+// throws invalid_argument unless the whole text is such a number.
+int parsePositiveInt(const string& text, const string& name) {
     size_t used = 0;
     int value = stoi(text, &used);
     if (used != text.size() || value < 1) {
-        throw invalid_argument("episodes must be a whole number of at least 1, got '" + text + "'");
+        throw invalid_argument(name + " must be a whole number of at least 1, got '" + text + "'");
     }
     return value;
 }
@@ -66,7 +76,9 @@ char arrowFor(Action a) {
     return '?';   // not reached; stops "control reaches end of function" warnings
 }
 
-// prints the maze with the agent's best action as an arrow in every open cell
+// prints the maze with the agent's best action as an arrow in every open cell.
+// Cells the agent never stood on (for example, cells reachable only through the exit)
+// have no learned values, so they are shown as '?'.
 void printPolicy(const Maze& maze, const Agent& agent) {
     for (int r = 0; r < maze.rows(); ++r) {
         string line;
@@ -75,6 +87,8 @@ void printPolicy(const Maze& maze, const Agent& agent) {
             char ch = maze.at(p);
             if (ch == '#' || ch == 'E') {
                 line += ch;   // walls and the exit have no action
+            } else if (!agent.visited(p)) {
+                line += '?';
             } else {
                 line += arrowFor(agent.bestAction(p));
             }
@@ -99,16 +113,44 @@ void writeLearningCurve(const string& path, const vector<EpisodeStats>& history)
 
 int main(int argc, char* argv[]) {
     if (argc < 2) {
-        cerr << "usage: " << argv[0] << " <maze-file> [episodes]" << endl;
+        printUsage(argv[0]);
         return 1;
     }
 
-    string filename = argv[1];
-
     try {
+        string filename;
         int episodes = DEFAULT_EPISODES;
-        if (argc >= 3) {
-            episodes = parseEpisodes(argv[2]);
+
+        if (string(argv[1]) == "--generate") {
+            if (argc < 4) {
+                printUsage(argv[0]);
+                return 1;
+            }
+            int rows = parsePositiveInt(argv[2], "rows");
+            int cols = parsePositiveInt(argv[3], "cols");
+            if (argc >= 5) {
+                episodes = parsePositiveInt(argv[4], "episodes");
+            }
+
+            // no seed given: pick a random one, and print it so the same maze can be made again
+            unsigned seed = 0;
+            if (argc >= 6) {
+                seed = static_cast<unsigned>(parsePositiveInt(argv[5], "seed"));
+            } else {
+                random_device device;
+                seed = uniform_int_distribution<unsigned>(1, 999999)(device);
+            }
+
+            MazeGenerator generator(rows, cols, seed);
+            saveMaze(generator.generate(), GENERATED_PATH);
+            filename = GENERATED_PATH;
+            cout << "generated a " << rows << "x" << cols << " maze (seed " << seed << "), saved to "
+                 << filename << endl << endl;
+        } else {
+            filename = argv[1];
+            if (argc >= 3) {
+                episodes = parsePositiveInt(argv[2], "episodes");
+            }
         }
 
         Maze maze(filename);

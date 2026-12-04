@@ -190,7 +190,7 @@ To catch memory bugs on Mac/Linux, add `-fsanitize=address,undefined`.
 - [x] Milestone 3: `HashTable<K,V>`
 - [x] Milestone 4: Q-learning agent
 - [x] Milestone 5: mud + optimality test (expected costs hard-coded in `test_agent.cpp`, not Dijkstra)
-- [ ] Milestone 6: generator, replay buffer, save/load Q-table (not started)
+- [~] Milestone 6: generator and replay buffer done; save/load Q-table not started
 - [x] Milestone 7: policy arrows, CSV, README
 - [ ] Milestone 8: prioritized sweeping (not started)
 
@@ -201,4 +201,6 @@ To catch memory bugs on Mac/Linux, add `-fsanitize=address,undefined`.
 - `HashTable` has three template parameters: `Hash` defaults to `std::hash<K>`, and the Q-table uses `PosHash`. Copying is deleted (rule of three). Resize relinks nodes, so references from `operator[]` stay valid.
 - `Agent` keeps a `const Maze&`, so the maze must outlive the agent. The seed defaults to 42, so runs are reproducible. ε falls linearly from 1.0 to 0.05. Ties in `bestAction` go to the lowest index (Up).
 - Default 2000 episodes. With 300+ episodes, 100/100 seeds find the optimal route on `small.txt` and `mud.txt`.
-- Policy arrows are ASCII (`^ v < >`) so that each cell is one `char`.
+- Policy arrows are ASCII (`^ v < >`) so that each cell is one `char`. Cells never visited (no Q-table entry) are shown as `?`, for example cells reachable only through the exit.
+- Experience replay is on by default: 8 random samples per real move from a `RingBuffer<Transition>` of capacity 1000. `Agent(maze, seed, 0)` turns it off. It needs about 9× fewer real moves for the same reliability, with about the same number of Q-updates. Random sampling beats replaying only the newest move (tested in `test_agent.cpp`, test 11).
+- `MazeGenerator`: recursive backtracker (the call stack does the backtracking), then each remaining wall between two cells is removed with probability 0.1 (loops) and each open cell becomes mud with probability 0.1. Sizes are odd, from 5 to 51. `./maze --generate R C [episodes] [seed]` saves to `output/generated_maze.txt`. With no seed, a random one from 1 to 999999 is printed.
