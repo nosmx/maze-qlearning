@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 #include "Pos.h"
+#include <memory>
+#include "Cell.h"
 
 class Maze {
     // loads maze from filename
@@ -21,12 +23,16 @@ class Maze {
     char at(Pos p) const;
 
     void print(std::ostream& out) const;
+    StepResult step(Pos s, Action a) const;
 
     private:
     std::vector<std::string> grid_;
     Pos start_;
     Pos goal_;
 
+    std::vector<std::vector<std::unique_ptr<Cell>>> cells_;
+
+    void buildCells();
     void readFile(const std::string& filename);
     void checkDimensions(const std::string& filename) const;
     void findStartAndGoal(const std::string& filename);

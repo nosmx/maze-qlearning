@@ -7,6 +7,7 @@ Maze::Maze(const string& filename) {
     readFile(filename);
     checkDimensions(filename);
     findStartAndGoal(filename);
+    buildCells();
 }
 
 int Maze::rows() const {
@@ -33,6 +34,36 @@ void Maze::print(ostream& out) const {
     for (const string& row : grid_) {
         out << row << endl;
     }
+}
+
+StepResult Maze::step(Pos s, Action a) const {
+    Pos next = s;
+    switch (a) {
+        case Action::Up:
+            --next.row;
+            break;
+        case Action::Down:
+            ++next.row;
+            break;
+        case Action::Left:
+            --next.col;
+            break;
+        case Action::Right:
+            ++next.col;
+            break;
+    }
+
+    if (next.row < 0 || next.row >= rows() || next.col < 0 || next.col >= cols()) {
+        return StepResult{s, wall_reward, false};
+    }
+
+    const Cell& cell = *cells_[next.row][next.col];
+
+    if (!cell.passable()) {
+        return StepResult{s, cell.reward(), false};
+    }
+
+    return StepResult{next, cell.reward(), next == goal_};
 }
 
 void Maze::readFile(const string& filename) {
@@ -95,4 +126,14 @@ if (goalCount != 1) {
     throw MazeFormatError(filename + ": expected exactly 1 'E', found " + to_string(goalCount));
 }
 
+}
+
+void Maze::buildCells() {
+    for (const string& line : grid_) {
+        vector<unique_ptr<Cell>> row;
+        for (char ch : line) {
+            row.push_back(makeCell(ch));
+        }
+        cells_.push_back(std::move(row));
+    }
 }
