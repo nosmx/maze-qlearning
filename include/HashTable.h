@@ -1,3 +1,8 @@
+// HashTable<K, V, Hash>: a hash table that uses separate chaining.
+// Each bucket is a singly linked list of nodes. When the load factor
+// (entries / buckets) goes above 0.75, the number of buckets doubles.
+// Used as the agent's Q-table: HashTable<Pos, std::array<double, 4>, PosHash>.
+
 #pragma once
 
 #include <cstddef>

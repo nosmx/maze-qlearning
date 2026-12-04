@@ -1,4 +1,4 @@
-// test for cell heirachy and makeCell
+// test for cell hierarchy and makeCell
 
 #include <cassert>
 #include <iostream>

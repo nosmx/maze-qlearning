@@ -185,8 +185,20 @@ To catch memory bugs on Mac/Linux, add `-fsanitize=address,undefined`.
 
 ## Current status
 
-- [ ] Milestone 1: maze loader (in progress)
+- [x] Milestone 1: maze loader
+- [x] Milestone 2: Cell hierarchy + `step()`
+- [x] Milestone 3: `HashTable<K,V>`
+- [x] Milestone 4: Q-learning agent
+- [x] Milestone 5: mud + optimality test (expected costs hard-coded in `test_agent.cpp`, not Dijkstra)
+- [ ] Milestone 6: generator, replay buffer, save/load Q-table (not started)
+- [x] Milestone 7: policy arrows, CSV, README
+- [ ] Milestone 8: prioritized sweeping (not started)
 
 ## Decisions & notes
 
-(Add decisions here as the project evolves.)
+- `Maze` keeps the file text (`grid_`) for validation, `print` and `at()`, plus a grid of `unique_ptr<Cell>` (`cells_`) for `step()`. Both are set once in the constructor and never change.
+- Maze files need no border: `step()` bounds-checks, and moving off the grid is a −5 bump. `\r` is stripped and trailing blank lines are skipped. Unknown characters throw `MazeFormatError`. Rows and columns in messages count from 0.
+- `HashTable` has three template parameters: `Hash` defaults to `std::hash<K>`, and the Q-table uses `PosHash`. Copying is deleted (rule of three). Resize relinks nodes, so references from `operator[]` stay valid.
+- `Agent` keeps a `const Maze&`, so the maze must outlive the agent. The seed defaults to 42, so runs are reproducible. ε falls linearly from 1.0 to 0.05. Ties in `bestAction` go to the lowest index (Up).
+- Default 2000 episodes. With 300+ episodes, 100/100 seeds find the optimal route on `small.txt` and `mud.txt`.
+- Policy arrows are ASCII (`^ v < >`) so that each cell is one `char`.

@@ -2,12 +2,13 @@
 
 #pragma once
 
+#include <memory>
 #include <ostream>
 #include <string>
 #include <vector>
-#include "Pos.h"
-#include <memory>
+
 #include "Cell.h"
+#include "Pos.h"
 
 class Maze {
     // loads maze from filename
@@ -23,6 +24,9 @@ class Maze {
     char at(Pos p) const;
 
     void print(std::ostream& out) const;
+
+    // moves the agent one cell from s in direction a.
+    // bumping a wall or the edge of the grid leaves the agent at s.
     StepResult step(Pos s, Action a) const;
 
     private:

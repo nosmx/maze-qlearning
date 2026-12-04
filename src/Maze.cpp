@@ -119,14 +119,12 @@ void Maze::findStartAndGoal(const string& filename) {
         }
     }
 
-
-if (startCount != 1) {
-    throw MazeFormatError(filename + ": expected exactly 1 'S', found " + to_string(startCount));
-}
-if (goalCount != 1) {
-    throw MazeFormatError(filename + ": expected exactly 1 'E', found " + to_string(goalCount));
-}
-
+    if (startCount != 1) {
+        throw MazeFormatError(filename + ": expected exactly 1 'S', found " + to_string(startCount));
+    }
+    if (goalCount != 1) {
+        throw MazeFormatError(filename + ": expected exactly 1 'E', found " + to_string(goalCount));
+    }
 }
 
 void Maze::buildCells() {

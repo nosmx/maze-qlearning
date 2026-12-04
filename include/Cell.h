@@ -1,5 +1,5 @@
-// cell heirachy: each kind of maze cell has its own reward and behavior.
-// whether the agent is allowed to enter it and how to interact with it.
+// Cell hierarchy: each kind of maze cell knows its reward,
+// whether the agent can stand on it, and how to draw it.
 
 #pragma once
 

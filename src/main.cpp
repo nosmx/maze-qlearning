@@ -1,5 +1,7 @@
-// loads a maze, trains a Q-learning agent on it, and prints the learned route.
+// main.cpp: loads a maze, trains a Q-learning agent on it, prints the learned route,
+// the policy map and a summary, and writes the learning curve to a CSV file.
 // Usage: ./maze <maze-file> [episodes]
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -12,6 +14,7 @@
 using namespace std;
 
 const int DEFAULT_EPISODES = 2000;
+const string CURVE_PATH = "output/learning_curve.csv";
 
 // reads the number of episodes from text such as "2000".
 // throws invalid_argument unless the whole text is a whole number of at least 1.
@@ -47,6 +50,53 @@ void printRoute(const Maze& maze, const Route& route) {
     }
 }
 
+// the arrow drawn for each action in the policy map.
+// ASCII, not Unicode arrows: each cell is one char, and a Unicode arrow takes 3 bytes in UTF-8.
+char arrowFor(Action a) {
+    switch (a) {
+        case Action::Up:
+            return '^';
+        case Action::Down:
+            return 'v';
+        case Action::Left:
+            return '<';
+        case Action::Right:
+            return '>';
+    }
+    return '?';   // not reached; stops "control reaches end of function" warnings
+}
+
+// prints the maze with the agent's best action as an arrow in every open cell
+void printPolicy(const Maze& maze, const Agent& agent) {
+    for (int r = 0; r < maze.rows(); ++r) {
+        string line;
+        for (int c = 0; c < maze.cols(); ++c) {
+            Pos p{r, c};
+            char ch = maze.at(p);
+            if (ch == '#' || ch == 'E') {
+                line += ch;   // walls and the exit have no action
+            } else {
+                line += arrowFor(agent.bestAction(p));
+            }
+        }
+        cout << line << endl;
+    }
+}
+
+// writes one CSV row per training episode: episode, steps, total_reward, epsilon.
+// throws runtime_error if the file can't be opened (for example, if the folder doesn't exist).
+void writeLearningCurve(const string& path, const vector<EpisodeStats>& history) {
+    ofstream out(path);
+    if (!out) {
+        throw runtime_error("cannot write " + path);
+    }
+
+    out << "episode,steps,total_reward,epsilon" << endl;
+    for (const EpisodeStats& e : history) {
+        out << e.episode << "," << e.steps << "," << e.totalReward << "," << e.epsilon << endl;
+    }
+}
+
 int main(int argc, char* argv[]) {
     if (argc < 2) {
         cerr << "usage: " << argv[0] << " <maze-file> [episodes]" << endl;
@@ -63,16 +113,23 @@ int main(int argc, char* argv[]) {
 
         Maze maze(filename);
         Agent agent(maze);
-        agent.train(episodes);
+        vector<EpisodeStats> history = agent.train(episodes);
         Route route = agent.extractRoute();
 
         // cost is minus the total reward. 0.0 - x instead of -x, because -0.0 would print as "-0"
         double cost = 0.0 - route.totalReward;
 
+        cout << "route:" << endl;
         printRoute(maze, route);
+        cout << endl << "policy:" << endl;
+        printPolicy(maze, agent);
+        cout << endl;
         cout << "route length: " << route.cells.size() - 1 << " steps" << endl;
         cout << "total cost:   " << cost << endl;
         cout << "episodes:     " << episodes << endl;
+
+        writeLearningCurve(CURVE_PATH, history);
+        cout << "learning curve: " << CURVE_PATH << endl;
     } catch (const MazeFileError& e) {
         cerr << "error: " << e.what() << endl;
         return 1;
