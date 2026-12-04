@@ -15,4 +15,9 @@ public:
     explicit MazeFileError(const std::string& message) : std::runtime_error(message) {}
 };
 
+class NotConvergedError : public std::runtime_error {
+    public:
+        explicit NotConvergedError(const std::string& message) : std::runtime_error(message) {}
+};
+
 
